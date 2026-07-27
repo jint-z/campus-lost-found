@@ -1,59 +1,126 @@
 <template>
   <div class="publish-container">
-    <el-card>
-      <h2 class="title">发布信息</h2>
-      <el-form :model="form" :rules="rules" ref="formRef" label-width="100px">
-        <el-form-item label="类型" prop="type">
-          <el-radio-group v-model="form.type">
-            <el-radio :value="0">失物</el-radio>
-            <el-radio :value="1">招领</el-radio>
-          </el-radio-group>
-        </el-form-item>
+    <section class="publish-grid">
+      <el-form
+        ref="formRef"
+        :model="form"
+        :rules="rules"
+        label-position="top"
+        class="publish-form"
+      >
+        <h1 class="form-title">发布信息</h1>
+
+        <div class="type-switch">
+          <button :class="{ active: form.type === 0 }" type="button" @click="form.type = 0">
+            <el-icon><Warning /></el-icon>
+            我丢了东西
+          </button>
+          <button :class="{ active: form.type === 1 }" type="button" @click="form.type = 1">
+            <el-icon><CircleCheck /></el-icon>
+            我捡到东西
+          </button>
+        </div>
+
         <el-form-item label="标题" prop="title">
-          <el-input v-model="form.title" placeholder="请输入标题" maxlength="100" show-word-limit />
+          <el-input v-model="form.title" placeholder="例如：图书馆二楼遗失黑色耳机" maxlength="100" show-word-limit />
         </el-form-item>
-        <el-form-item label="分类" prop="category">
-          <el-select v-model="form.category" placeholder="请选择分类" style="width: 200px">
-            <el-option label="校园卡" value="校园卡" />
-            <el-option label="电子产品" value="电子产品" />
-            <el-option label="书籍" value="书籍" />
-            <el-option label="衣物" value="衣物" />
-            <el-option label="钥匙" value="钥匙" />
-            <el-option label="其他" value="其他" />
-          </el-select>
-        </el-form-item>
+
+        <div class="form-row">
+          <el-form-item label="分类" prop="category">
+            <el-select v-model="form.category" placeholder="请选择分类">
+              <el-option label="校园卡" value="校园卡" />
+              <el-option label="电子产品" value="电子产品" />
+              <el-option label="书籍" value="书籍" />
+              <el-option label="衣物" value="衣物" />
+              <el-option label="钥匙" value="钥匙" />
+              <el-option label="其他" value="其他" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="发生时间" prop="eventTime">
+            <el-date-picker
+              v-model="form.eventTime"
+              type="datetime"
+              placeholder="选择日期时间"
+              value-format="YYYY-MM-DD HH:mm:ss"
+            />
+          </el-form-item>
+        </div>
+
         <el-form-item label="地点" prop="location">
-          <el-input v-model="form.location" placeholder="丢失或拾取地点" />
+          <el-input v-model="form.location" placeholder="例如：三食堂门口、教学楼 A305" maxlength="100" show-word-limit />
         </el-form-item>
-        <el-form-item label="时间" prop="eventTime">
-          <el-date-picker
-            v-model="form.eventTime"
-            type="datetime"
-            placeholder="选择日期时间"
-            value-format="YYYY-MM-DD HH:mm:ss"
+
+        <el-form-item label="图片链接" prop="imageUrl">
+          <el-input v-model="form.imageUrl" placeholder="可粘贴物品图片 URL，便于他人辨认" />
+        </el-form-item>
+
+        <el-form-item label="详细描述" prop="description">
+          <el-input
+            v-model="form.description"
+            type="textarea"
+            :rows="6"
+            placeholder="描述品牌、颜色、特殊标记、丢失或拾取经过"
+            maxlength="1000"
+            show-word-limit
           />
         </el-form-item>
-        <el-form-item label="描述" prop="description">
-          <el-input v-model="form.description" type="textarea" :rows="5"
-                    placeholder="请详细描述物品特征、丢失/拾取经过等" maxlength="1000" show-word-limit />
-        </el-form-item>
-        <el-form-item label="联系人">
-          <el-input v-model="form.contactName" placeholder="你的姓名" style="width: 200px" />
-        </el-form-item>
-        <el-form-item label="联系方式">
-          <el-input v-model="form.contactInfo" placeholder="微信/QQ/手机号等" />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="handleSubmit" :loading="loading">发布</el-button>
-          <el-button @click="$router.back()">取消</el-button>
-        </el-form-item>
+
+        <div class="form-row">
+          <el-form-item label="联系人" prop="contactName">
+            <el-input v-model="form.contactName" placeholder="你的姓名或昵称" maxlength="50" />
+          </el-form-item>
+          <el-form-item label="联系方式" prop="contactInfo">
+            <el-input v-model="form.contactInfo" placeholder="微信、QQ、手机号或邮箱" maxlength="100" show-word-limit />
+          </el-form-item>
+        </div>
+
+        <div class="form-actions">
+          <el-button type="primary" size="large" @click="handleSubmit" :loading="loading">
+            <el-icon><Upload /></el-icon>
+            发布信息
+          </el-button>
+          <el-button size="large" @click="handleCancel">取消</el-button>
+        </div>
       </el-form>
-    </el-card>
+
+      <aside class="preview-panel">
+        <span class="preview-label">实时预览</span>
+        <div class="preview-visual" :class="{ empty: !imagePreview }">
+          <img v-if="imagePreview" :src="imagePreview" :alt="form.title || '物品图片预览'" />
+          <div v-else class="preview-placeholder">
+            <span class="preview-emoji">{{ form.type === 0 ? '🔍' : '📦' }}</span>
+            <span class="preview-hint">{{ form.type === 0 ? '失物' : '招领' }}</span>
+          </div>
+        </div>
+        <div class="preview-card">
+          <div class="preview-tags">
+            <span :class="form.type === 0 ? 'lost' : 'found'">{{ form.type === 0 ? '失物' : '招领' }}</span>
+            <span>待处理</span>
+          </div>
+          <h2>{{ form.title || '填写标题后会在这里显示' }}</h2>
+          <p>{{ form.description || '详细描述会帮助同学快速确认物品是否属于自己。' }}</p>
+          <dl>
+            <div>
+              <dt>分类</dt>
+              <dd>{{ form.category || '未选择' }}</dd>
+            </div>
+            <div>
+              <dt>地点</dt>
+              <dd>{{ form.location || '待补充' }}</dd>
+            </div>
+            <div>
+              <dt>联系</dt>
+              <dd>{{ form.contactInfo || '待补充' }}</dd>
+            </div>
+          </dl>
+        </div>
+      </aside>
+    </section>
   </div>
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { createItem } from '../api/lostItem'
 import { ElMessage } from 'element-plus'
@@ -71,13 +138,27 @@ const form = reactive({
   description: '',
   contactName: '',
   contactInfo: '',
+  imageUrl: '',
 })
 
 const rules = {
   type: [{ required: true, message: '请选择类型', trigger: 'change' }],
   title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
+  category: [{ required: true, message: '请选择分类', trigger: 'change' }],
+  location: [{ required: true, message: '请输入地点', trigger: 'blur' }],
   description: [{ required: true, message: '请输入描述', trigger: 'blur' }],
+  contactInfo: [{ required: true, message: '请输入联系方式', trigger: 'blur' }],
+  imageUrl: [
+    {
+      type: 'url',
+      message: '请输入完整的图片 URL',
+      trigger: 'blur',
+      transform: (value) => value || undefined,
+    },
+  ],
 }
+
+const imagePreview = computed(() => form.imageUrl.trim())
 
 const handleSubmit = async () => {
   const valid = await formRef.value.validate().catch(() => false)
@@ -94,6 +175,7 @@ const handleSubmit = async () => {
       eventTime: form.eventTime || null,
       contactName: form.contactName,
       contactInfo: form.contactInfo,
+      imageUrl: form.imageUrl || null,
     })
     ElMessage.success('发布成功')
     router.push('/')
@@ -103,15 +185,243 @@ const handleSubmit = async () => {
     loading.value = false
   }
 }
+
+const handleCancel = () => {
+  router.back()
+}
 </script>
 
 <style scoped>
 .publish-container {
-  max-width: 700px;
-  margin: 0 auto;
+  display: grid;
+  gap: 20px;
 }
-.title {
+
+.publish-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+.publish-form,
+.preview-panel {
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius);
+  background: var(--lf-card);
+  box-shadow: var(--lf-shadow-card);
+}
+
+.publish-form {
+  padding: 28px;
+}
+
+.form-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--lf-text);
+  margin: 0 0 20px;
+}
+
+.type-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
   margin-bottom: 20px;
-  color: #303133;
+}
+
+.type-switch button {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius);
+  color: var(--lf-text-secondary);
+  background: var(--lf-card);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 160ms ease;
+}
+
+.type-switch button:hover {
+  border-color: var(--lf-accent);
+  color: var(--lf-accent);
+}
+
+.type-switch button.active {
+  color: #ffffff;
+  border-color: var(--lf-accent);
+  background: var(--lf-accent);
+  box-shadow: var(--lf-shadow-button);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form-row :deep(.el-date-editor.el-input) {
+  width: 100%;
+}
+
+.form-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+}
+
+/* Preview */
+.preview-panel {
+  position: sticky;
+  top: 80px;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.preview-label {
+  color: var(--lf-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.preview-visual {
+  overflow: hidden;
+  border-radius: var(--lf-radius-sm);
+  aspect-ratio: 4 / 3;
+  background: var(--lf-bg);
+}
+
+.preview-visual img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.preview-visual.empty {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--lf-border-light);
+  background: var(--lf-card-warm);
+}
+
+.preview-placeholder {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+
+.preview-emoji {
+  font-size: 48px;
+  line-height: 1;
+}
+
+.preview-hint {
+  color: var(--lf-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.preview-card {
+  padding: 14px;
+  border: 1px solid var(--lf-border-light);
+  border-radius: var(--lf-radius);
+  background: var(--lf-card-warm);
+}
+
+.preview-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.preview-tags span {
+  padding: 3px 10px;
+  border-radius: var(--lf-radius-full);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lf-text-secondary);
+  background: var(--lf-border-light);
+}
+
+.preview-tags .lost {
+  color: #ffffff;
+  background: var(--lf-accent);
+}
+
+.preview-tags .found {
+  color: #ffffff;
+  background: var(--lf-success);
+}
+
+.preview-card h2 {
+  margin: 12px 0 6px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--lf-text);
+}
+
+.preview-card p {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--lf-text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.preview-card dl {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.preview-card dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--lf-border-light);
+}
+
+.preview-card dt {
+  color: var(--lf-muted);
+  font-size: 12px;
+}
+
+.preview-card dd {
+  color: var(--lf-text);
+  text-align: right;
+  word-break: break-all;
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .publish-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-panel {
+    position: static;
+  }
+
+  .form-row,
+  .type-switch {
+    grid-template-columns: 1fr;
+  }
+
+  .publish-form {
+    padding: 20px;
+  }
 }
 </style>
