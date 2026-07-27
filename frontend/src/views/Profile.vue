@@ -84,10 +84,22 @@ onMounted(() => {
   max-width: 600px;
   margin: 0 auto;
 }
-.profile-container h2 {
-  margin-bottom: 20px;
-  color: #303133;
+
+.profile-container :deep(.el-card) {
+  padding: 28px;
+  border: 1px solid var(--lf-border);
+  background: var(--lf-card);
+  box-shadow: var(--lf-shadow-card);
+  border-radius: var(--lf-radius-lg);
 }
+
+.profile-container h2 {
+  margin: 0 0 24px;
+  color: var(--lf-text);
+  font-size: 24px;
+  font-weight: 700;
+}
+
 .profile-form {
   margin-top: 16px;
 }

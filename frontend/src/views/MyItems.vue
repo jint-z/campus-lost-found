@@ -46,13 +46,17 @@ loadData()
 
 <style scoped>
 .my-items {
-  max-width: 900px;
+  max-width: 960px;
   margin: 0 auto;
 }
+
 .my-items h2 {
-  margin-bottom: 16px;
-  color: #303133;
+  margin: 0 0 16px;
+  color: var(--lf-text);
+  font-size: 24px;
+  font-weight: 700;
 }
+
 .pagination {
   display: flex;
   justify-content: center;
