@@ -68,26 +68,45 @@ const handleLogin = async () => {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 60vh;
+  min-height: calc(100dvh - 160px);
 }
+
 .login-card {
-  width: 400px;
+  width: min(100%, 400px);
+  padding: 32px 28px;
+  border: 1px solid var(--lf-border);
+  background: var(--lf-card);
+  box-shadow: var(--lf-shadow-card);
+  border-radius: var(--lf-radius-lg);
 }
+
 .title {
   text-align: center;
-  margin-bottom: 24px;
-  color: #303133;
+  margin: 0 0 28px;
+  color: var(--lf-text);
+  font-size: 24px;
+  font-weight: 700;
 }
+
 .login-btn {
   width: 100%;
+  border-radius: var(--lf-radius-full);
 }
+
 .footer-link {
   text-align: center;
   font-size: 14px;
-  color: #909399;
+  color: var(--lf-muted);
+  margin-top: 4px;
 }
+
 .footer-link a {
-  color: #409eff;
+  color: var(--lf-accent);
+  font-weight: 600;
   text-decoration: none;
+}
+
+.footer-link a:hover {
+  text-decoration: underline;
 }
 </style>
