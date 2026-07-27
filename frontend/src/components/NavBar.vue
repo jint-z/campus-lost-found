@@ -130,6 +130,10 @@ const handleLogout = () => {
   display: none;
 }
 
+.register-link.router-link-active::after {
+  display: none;
+}
+
 .register-link {
   color: #ffffff;
   background: var(--lf-accent);

@@ -22,8 +22,6 @@ import NavBar from './components/NavBar.vue'
   --lf-bg: #fdf6ee;
   --lf-card: #ffffff;
   --lf-card-warm: #fefaf5;
-  --lf-panel: #ffffff;
-  --lf-panel-solid: #ffffff;
   --lf-border: #e6ddd0;
   --lf-border-light: #f0eae0;
   --lf-border-strong: #d4c8b8;
