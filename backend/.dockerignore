@@ -1,0 +1,6 @@
+target/
+uploads/
+run.log
+run.err.log
+*.iml
+.idea/

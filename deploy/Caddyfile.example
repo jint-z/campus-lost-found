@@ -1,0 +1,6 @@
+# 复制为 deploy/Caddyfile 并把"你的域名"替换为真实域名
+# 然后执行: docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml up -d --build
+
+你的域名 {
+    reverse_proxy lf-frontend:80
+}

@@ -13,9 +13,14 @@ import java.util.Date;
  */
 public class JwtUtils {
 
-    // 密钥（生产环境应放在配置文件中）
-    private static final String SECRET = "campus-lost-found-system-jwt-secret-key-2026";
+    // 密钥：优先从环境变量 JWT_SECRET 读取（生产环境必须设置），否则使用默认值
+    private static final String SECRET = resolveSecret();
     private static final long EXPIRE = 7 * 24 * 60 * 60 * 1000L; // 7天过期
+
+    private static String resolveSecret() {
+        String env = System.getenv("JWT_SECRET");
+        return (env != null && !env.isBlank()) ? env : "campus-lost-found-system-jwt-secret-key-2026";
+    }
 
     private static SecretKey getSignKey() {
         byte[] keyBytes = SECRET.getBytes(StandardCharsets.UTF_8);

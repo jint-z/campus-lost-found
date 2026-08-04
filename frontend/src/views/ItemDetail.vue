@@ -70,6 +70,33 @@
         <el-button v-if="item.status === 0" type="success" @click="handleFinish">标记已完成</el-button>
         <el-button type="danger" @click="handleDelete">删除</el-button>
       </div>
+
+      <div v-if="item && !isOwner() && isLoggedIn() && item.status === 0" class="claim-entry">
+        <el-button type="primary" size="large" @click="openClaimDialog">
+          <el-icon><Checked /></el-icon>
+          申请认领
+        </el-button>
+        <p class="claim-tip">这确实是你的物品？提交认领说明，发布者确认后信息会标记为已完成。</p>
+      </div>
+    </section>
+
+    <section v-if="item && isOwner() && claims.length > 0" class="claims-card">
+      <div class="claims-header">
+        <h2>认领申请（{{ claims.length }}）</h2>
+      </div>
+      <div v-for="claim in claims" :key="claim.id" class="claim-item">
+        <div class="claim-head">
+          <strong>{{ claim.nickname || '匿名' }}</strong>
+          <span class="claim-status" :class="statusClass(claim.status)">{{ statusText(claim.status) }}</span>
+          <span class="claim-time">{{ claim.createTime }}</span>
+        </div>
+        <p class="claim-message">{{ claim.message }}</p>
+        <div class="claim-contact">联系方式：{{ claim.contactInfo || '未填写' }}</div>
+        <div v-if="claim.status === 0" class="claim-actions">
+          <el-button type="success" size="small" @click="handleApprove(claim)">通过认领</el-button>
+          <el-button type="danger" size="small" @click="handleReject(claim)">拒绝</el-button>
+        </div>
+      </div>
     </section>
 
     <el-dialog v-model="editVisible" title="修改信息" width="600px">
@@ -122,6 +149,29 @@
       </template>
     </el-dialog>
 
+    <el-dialog v-model="claimVisible" title="申请认领" width="520px">
+      <p class="claim-dialog-tip">请描述物品特征（品牌、颜色、特殊标记等），方便发布者确认物品属于你。</p>
+      <el-form :model="claimForm" label-position="top">
+        <el-form-item label="认领说明">
+          <el-input
+            v-model="claimForm.message"
+            type="textarea"
+            :rows="4"
+            maxlength="500"
+            show-word-limit
+            placeholder="例如：品牌、颜色、特殊标记、丢失时间地点"
+          />
+        </el-form-item>
+        <el-form-item label="联系方式（选填）">
+          <el-input v-model="claimForm.contactInfo" maxlength="100" placeholder="微信 / QQ / 手机号" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="claimVisible = false">取消</el-button>
+        <el-button type="primary" :loading="claiming" @click="handleClaimSubmit">提交申请</el-button>
+      </template>
+    </el-dialog>
+
     <CommentList
       v-if="item"
       :item-id="item.id"
@@ -135,6 +185,8 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getItemDetail, updateItem, deleteItem, finishItem } from '../api/lostItem'
+import { createClaim, getClaimsByItemId, approveClaim, rejectClaim } from '../api/claim'
+import { getUser, isLoggedIn } from '../utils/auth'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import CommentList from '../components/CommentList.vue'
 
@@ -144,6 +196,12 @@ const loading = ref(false)
 const item = ref(null)
 const editVisible = ref(false)
 const editForm = ref({})
+const claims = ref([])
+const claimVisible = ref(false)
+const claiming = ref(false)
+const claimForm = ref({ message: '', contactInfo: '' })
+
+const currentUser = getUser()
 
 const loadDetail = async () => {
   loading.value = true
@@ -151,6 +209,9 @@ const loadDetail = async () => {
     const id = route.params.id
     const res = await getItemDetail(id)
     item.value = res.data
+    if (isOwner()) {
+      await loadClaims()
+    }
   } catch (e) {
     // 错误已在拦截器处理
   } finally {
@@ -159,8 +220,79 @@ const loadDetail = async () => {
 }
 
 const isOwner = () => {
-  const user = JSON.parse(localStorage.getItem('lost_found_user') || '{}')
-  return user.id && item.value && user.id === item.value.userId
+  return currentUser && currentUser.id && item.value && currentUser.id === item.value.userId
+}
+
+const statusText = (status) =>
+  ({ 0: '待处理', 1: '已通过', 2: '已拒绝' }[status] || '未知')
+
+const statusClass = (status) =>
+  ({ 0: 'pending', 1: 'approved', 2: 'rejected' }[status] || '')
+
+const loadClaims = async () => {
+  try {
+    const res = await getClaimsByItemId(item.value.id)
+    claims.value = res.data || []
+  } catch (e) {
+    // 错误已在拦截器处理
+  }
+}
+
+const openClaimDialog = () => {
+  claimForm.value = { message: '', contactInfo: '' }
+  claimVisible.value = true
+}
+
+const handleClaimSubmit = async () => {
+  if (!claimForm.value.message.trim()) {
+    ElMessage.warning('请填写认领说明')
+    return
+  }
+  claiming.value = true
+  try {
+    await createClaim({
+      itemId: Number(item.value.id),
+      message: claimForm.value.message.trim(),
+      contactInfo: claimForm.value.contactInfo.trim() || null,
+    })
+    ElMessage.success('认领申请已提交，请等待发布者确认')
+    claimVisible.value = false
+  } catch (e) {
+    // 错误已在拦截器处理
+  } finally {
+    claiming.value = false
+  }
+}
+
+const handleApprove = async (claim) => {
+  try {
+    await ElMessageBox.confirm(
+      `确认通过 ${claim.nickname || '该同学'} 的认领？通过后信息将标记为已完成，其余申请自动拒绝。`,
+      '通过认领',
+      { type: 'success' }
+    )
+    await approveClaim(claim.id)
+    ElMessage.success('已通过认领')
+    await loadClaims()
+    await loadDetail()
+  } catch (e) {
+    if (e !== 'cancel') {
+      // 错误已在拦截器处理
+    }
+  }
+}
+
+const handleReject = async (claim) => {
+  try {
+    await ElMessageBox.confirm('确定拒绝该认领申请？', '拒绝认领', { type: 'warning' })
+    await rejectClaim(claim.id)
+    ElMessage.success('已拒绝该申请')
+    await loadClaims()
+  } catch (e) {
+    if (e !== 'cancel') {
+      // 错误已在拦截器处理
+    }
+  }
 }
 
 const handleEdit = () => {
@@ -386,6 +518,113 @@ onMounted(() => {
   flex-wrap: wrap;
   padding-top: 16px;
   border-top: 1px solid var(--lf-border-light);
+}
+
+/* 认领 */
+.claim-entry {
+  display: grid;
+  gap: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--lf-border-light);
+}
+
+.claim-entry .el-button {
+  justify-self: start;
+}
+
+.claim-tip {
+  margin: 0;
+  color: var(--lf-muted);
+  font-size: 13px;
+}
+
+.claims-card {
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius);
+  background: var(--lf-card);
+  box-shadow: var(--lf-shadow-card);
+}
+
+.claims-header h2 {
+  margin: 0;
+  color: var(--lf-text);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.claim-item {
+  padding: 16px;
+  border: 1px solid var(--lf-border-light);
+  border-radius: var(--lf-radius);
+  background: var(--lf-card-warm);
+}
+
+.claim-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.claim-head strong {
+  color: var(--lf-text);
+  font-size: 14px;
+}
+
+.claim-status {
+  padding: 3px 10px;
+  border-radius: var(--lf-radius-full);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.claim-status.pending {
+  color: var(--lf-text-secondary);
+  background: var(--lf-warning-light);
+}
+
+.claim-status.approved {
+  color: #ffffff;
+  background: var(--lf-success);
+}
+
+.claim-status.rejected {
+  color: var(--lf-muted);
+  background: var(--lf-border-light);
+}
+
+.claim-time {
+  margin-left: auto;
+  color: var(--lf-muted);
+  font-size: 12px;
+}
+
+.claim-message {
+  margin: 10px 0 0;
+  color: var(--lf-text-secondary);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.claim-contact {
+  margin-top: 8px;
+  color: var(--lf-muted);
+  font-size: 13px;
+}
+
+.claim-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.claim-dialog-tip {
+  margin: 0 0 12px;
+  color: var(--lf-muted);
+  font-size: 13px;
 }
 
 @media (max-width: 768px) {

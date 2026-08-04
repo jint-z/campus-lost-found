@@ -55,6 +55,7 @@
 
 #### 失物招领信息模块
 - 发布失物/招领信息
+- 发布时支持上传物品图片（jpg/png/gif/webp，≤10MB），也可手动粘贴图片链接
 - 首页分页展示信息列表
 - 按类型（失物/招领）筛选
 - 按分类（校园卡、电子产品、书籍等）筛选
@@ -71,6 +72,17 @@
 - 查看某条信息下的留言列表
 - 留言发布者可删除自己的留言
 - 信息发布者可删除该信息下的任何留言
+
+#### 认领模块
+- 认领人提交认领申请（认领说明 + 联系方式）
+- 发布者在详情页查看申请，可"通过认领"或"拒绝"
+- 通过认领后信息自动标记为已完成，其余待处理申请自动拒绝
+- "我的认领"页面查看申请状态（待处理/已通过/已拒绝），待处理申请可撤销
+
+#### 图片上传
+- 接口：`POST /api/upload`（需登录，multipart 字段名 `file`）
+- 上传目录通过 `application.yml` 的 `app.upload-dir` 配置，默认 `./uploads`
+- 通过 `/uploads/**` 静态资源路径访问，仅允许常见图片格式
 
 #### 权限控制
 - 发布、修改、删除、标记完成等操作需登录
@@ -129,6 +141,20 @@
 | update_time | DATETIME | 更新时间 |
 | deleted | TINYINT | 逻辑删除 |
 
+### 认领申请表 `claim`
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | BIGINT | 主键 |
+| item_id | BIGINT | 失物招领信息ID |
+| user_id | BIGINT | 认领用户ID |
+| message | VARCHAR(500) | 认领说明 |
+| contact_info | VARCHAR(100) | 认领人联系方式 |
+| status | TINYINT | 状态：0待处理，1已通过，2已拒绝 |
+| create_time | DATETIME | 创建时间 |
+| update_time | DATETIME | 更新时间 |
+| deleted | TINYINT | 逻辑删除 |
+
 ## 五、接口说明
 
 ### 接口前缀：`/api`
@@ -171,6 +197,23 @@
 | POST | /api/comments | 发布留言 | 是 |
 | GET | /api/comments/item/{itemId} | 查询留言 | 否 |
 | DELETE | /api/comments/{id} | 删除留言 | 是 |
+
+### 认领接口
+
+| 方法 | 路径 | 说明 | 需要登录 |
+|---|---|---|---|
+| POST | /api/claims | 提交认领申请 | 是 |
+| GET | /api/claims/item/{itemId} | 查询某信息下的申请（仅发布者） | 是 |
+| GET | /api/claims/my | 分页查询我的认领申请 | 是 |
+| PUT | /api/claims/{id}/approve | 通过认领 | 是 |
+| PUT | /api/claims/{id}/reject | 拒绝认领 | 是 |
+| DELETE | /api/claims/{id} | 撤销认领申请 | 是 |
+
+### 上传接口
+
+| 方法 | 路径 | 说明 | 需要登录 |
+|---|---|---|---|
+| POST | /api/upload | 上传图片，返回可访问 URL | 是 |
 
 ### 接口文档
 

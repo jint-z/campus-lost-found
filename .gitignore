@@ -1,5 +1,6 @@
 # Maven
 backend/target/
+backend/uploads/
 backend/*.iml
 backend/.idea/
 
@@ -18,3 +19,8 @@ Thumbs.db
 
 # Logs
 *.log
+
+# 环境变量（含数据库密码、JWT 密钥，禁止提交）
+.env
+.env.*
+!.env.example

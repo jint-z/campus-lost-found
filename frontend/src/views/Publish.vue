@@ -50,8 +50,34 @@
           <el-input v-model="form.location" placeholder="例如：三食堂门口、教学楼 A305" maxlength="100" show-word-limit />
         </el-form-item>
 
-        <el-form-item label="图片链接" prop="imageUrl">
-          <el-input v-model="form.imageUrl" placeholder="可粘贴物品图片 URL，便于他人辨认" />
+        <el-form-item label="物品图片">
+          <div class="upload-row">
+            <el-upload
+              class="image-uploader"
+              action="/api/upload"
+              name="file"
+              :headers="uploadHeaders"
+              :show-file-list="false"
+              :before-upload="beforeUpload"
+              :on-success="handleUploadSuccess"
+              :on-error="handleUploadError"
+              accept="image/*"
+            >
+              <div v-if="form.imageUrl" class="uploaded-box">
+                <img :src="form.imageUrl" :alt="form.title || '物品图片'" />
+                <span class="upload-mask">
+                  <el-icon><Refresh /></el-icon>
+                  更换图片
+                </span>
+              </div>
+              <div v-else class="upload-box">
+                <el-icon class="upload-icon"><Plus /></el-icon>
+                <span class="upload-text">点击上传图片</span>
+                <span class="upload-hint">支持 jpg / png / gif / webp，最大 10MB</span>
+              </div>
+            </el-upload>
+            <el-input v-model="form.imageUrl" placeholder="或直接粘贴图片链接（选填）" clearable />
+          </div>
         </el-form-item>
 
         <el-form-item label="详细描述" prop="description">
@@ -123,11 +149,15 @@
 import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { createItem } from '../api/lostItem'
+import { getToken } from '../utils/auth'
 import { ElMessage } from 'element-plus'
 
 const router = useRouter()
 const formRef = ref(null)
 const loading = ref(false)
+
+// 上传请求头：带上登录 Token
+const uploadHeaders = { Authorization: `Bearer ${getToken()}` }
 
 const form = reactive({
   type: 0,
@@ -159,6 +189,31 @@ const rules = {
 }
 
 const imagePreview = computed(() => form.imageUrl.trim())
+
+const beforeUpload = (file) => {
+  if (!file.type.startsWith('image/')) {
+    ElMessage.error('只能上传图片文件')
+    return false
+  }
+  if (file.size / 1024 / 1024 >= 10) {
+    ElMessage.error('图片不能超过 10MB')
+    return false
+  }
+  return true
+}
+
+const handleUploadSuccess = (response) => {
+  if (response.code === 200) {
+    form.imageUrl = response.data.url
+    ElMessage.success('图片上传成功')
+  } else {
+    ElMessage.error(response.message || '上传失败')
+  }
+}
+
+const handleUploadError = () => {
+  ElMessage.error('图片上传失败，请重试')
+}
 
 const handleSubmit = async () => {
   const valid = await formRef.value.validate().catch(() => false)
@@ -266,6 +321,79 @@ const handleCancel = () => {
 
 .form-row :deep(.el-date-editor.el-input) {
   width: 100%;
+}
+
+/* Upload */
+.upload-row {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.image-uploader :deep(.el-upload) {
+  width: 100%;
+}
+
+.upload-box,
+.uploaded-box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 180px;
+  border: 1px dashed var(--lf-border-strong);
+  border-radius: var(--lf-radius);
+  background: var(--lf-card-warm);
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 160ms ease;
+}
+
+.upload-box:hover,
+.uploaded-box:hover {
+  border-color: var(--lf-accent);
+}
+
+.upload-icon {
+  font-size: 28px;
+  color: var(--lf-muted);
+}
+
+.upload-text {
+  color: var(--lf-text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.upload-hint {
+  color: var(--lf-muted);
+  font-size: 12px;
+}
+
+.uploaded-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.upload-mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  padding: 6px 0;
+  color: #ffffff;
+  font-size: 12px;
+  background: rgba(61, 50, 40, 0.55);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.uploaded-box:hover .upload-mask {
+  opacity: 1;
 }
 
 .form-actions {

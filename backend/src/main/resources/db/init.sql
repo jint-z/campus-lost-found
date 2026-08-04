@@ -72,3 +72,23 @@ CREATE TABLE `comment` (
     INDEX `idx_item_id` (`item_id`),
     INDEX `idx_user_id` (`user_id`)
 ) COMMENT='留言表';
+
+-- =============================================
+-- 4. 认领申请表
+-- =============================================
+DROP TABLE IF EXISTS `claim`;
+
+CREATE TABLE `claim` (
+    `id`           BIGINT       PRIMARY KEY AUTO_INCREMENT COMMENT '认领申请ID',
+    `item_id`      BIGINT       NOT NULL COMMENT '失物招领信息ID',
+    `user_id`      BIGINT       NOT NULL COMMENT '认领用户ID',
+    `message`      VARCHAR(500) NOT NULL COMMENT '认领说明',
+    `contact_info` VARCHAR(100) DEFAULT NULL COMMENT '认领人联系方式',
+    `status`       TINYINT      DEFAULT 0 COMMENT '状态：0待处理，1已通过，2已拒绝',
+    `create_time`  DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`  DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `deleted`      TINYINT      DEFAULT 0 COMMENT '逻辑删除：0未删除，1已删除',
+    INDEX `idx_item_id` (`item_id`),
+    INDEX `idx_user_id` (`user_id`),
+    INDEX `idx_status`  (`status`)
+) COMMENT='认领申请表';

@@ -9,6 +9,7 @@
       <router-link class="nav-link" to="/">广场</router-link>
       <template v-if="isLoggedIn()">
         <router-link class="nav-link" to="/my-items">我的发布</router-link>
+        <router-link class="nav-link" to="/my-claims">我的认领</router-link>
         <router-link class="nav-link" to="/profile">个人中心</router-link>
         <router-link class="nav-link publish-link" to="/publish">发布信息</router-link>
         <button class="logout-btn" type="button" @click="handleLogout">退出</button>

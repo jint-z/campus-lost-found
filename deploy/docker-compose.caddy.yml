@@ -1,0 +1,25 @@
+# Caddy 自动 HTTPS 覆盖文件（需 docker compose v2.24+）
+# 使用方式：
+#   cp deploy/Caddyfile.example deploy/Caddyfile 并编辑域名
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml up -d --build
+services:
+  frontend:
+    # 取消前端直接暴露 80，改由 Caddy 统一入口
+    ports: !reset []
+
+  caddy:
+    image: caddy:2
+    container_name: lf-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - frontend
+
+volumes:
+  caddy-data:
